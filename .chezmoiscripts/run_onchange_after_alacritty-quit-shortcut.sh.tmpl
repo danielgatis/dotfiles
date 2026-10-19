@@ -1,0 +1,7 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Move the app menu's Cmd+Q away so alacritty.toml's confirm-on-quit binding receives it.
+defaults write org.alacritty NSUserKeyEquivalents -dict-add \
+  "Quit alacritty" '@~^$q' \
+  "Quit Alacritty" '@~^$q'
+{{ end -}}

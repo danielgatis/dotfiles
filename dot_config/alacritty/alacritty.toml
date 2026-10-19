@@ -14,9 +14,14 @@ key = "N"
 mods = "Command"
 
 [[keyboard.bindings]]
-action = "Quit"
 key = "Q"
 mods = "Command"
+command = { program = "/bin/sh", args = ["-c", "osascript -e 'display dialog \"Fechar Alacritty?\" buttons {\"Cancelar\",\"Fechar\"} default button \"Cancelar\" with icon caution' && osascript -e 'tell application \"Alacritty\" to quit'"] }
+
+[[keyboard.bindings]]
+key = "W"
+mods = "Command"
+action = "None"
 
 [[keyboard.bindings]]
 chars = "\u001B[13;2u"
