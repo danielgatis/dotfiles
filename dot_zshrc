@@ -47,7 +47,6 @@ ss() {
 export EDITOR=nvim
 export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
 export ANDROID_HOME=$HOME/Library/Android/sdk
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 # Initializers
 eval "$($BREW_PREFIX/bin/brew shellenv)"
