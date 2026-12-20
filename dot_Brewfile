@@ -41,6 +41,11 @@ brew "lazygit"
 # editor
 brew "neovim"
 
+# react native
+brew "cocoapods"
+brew "node"
+brew "watchman"
+
 # cloud / infra
 brew "awscli"
 brew "aws-sam-cli"

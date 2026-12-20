@@ -4,8 +4,6 @@ else
   export BREW_PREFIX="/usr/local"
 fi
 
-export PATH="$BREW_PREFIX/opt/libpq/bin:$PATH"
-
 # Antigen
 source "$BREW_PREFIX/share/antigen/antigen.zsh"
 
@@ -40,12 +38,6 @@ bindkey -e
 # Aliases
 alias vim="nvim"
 
-alias cop="git add -N .; git diff --name-only | grep '.rb\|.rake' | grep -v .erb | grep -v 'db/schema.rb' | xargs bundle exec rubocop -A"
-alias spec='bin/rspec $(git ls-files --modified --others spec | grep -v factories)'
-alias pspec='bin/rspec $(gh pr view --json files --jq ".files.[].path" | grep _spec.rb)'
-alias pcop='bundle exec rubocop -A $(gh pr view --json files --jq ".files.[].path" | grep _spec.rb)'
-alias rspec='bin/rspec'
-alias poetry="~/.local/bin/poetry"
 ss() {
   local session=$(awk '/^session:/ {print $2}' .smug.yml)
   smug start -f .smug.yml --detach && alacritty --command tmux attach-session -t "$session" &disown
@@ -55,13 +47,13 @@ ss() {
 export EDITOR=nvim
 export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
 export ANDROID_HOME=$HOME/Library/Android/sdk
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 # Initializers
 eval "$($BREW_PREFIX/bin/brew shellenv)"
 eval "$(zoxide init zsh)"
 eval "$(direnv hook zsh)"
 source <(fzf --zsh)
-source "$BREW_PREFIX/opt/asdf/libexec/asdf.sh"
 
 autoload -Uz compinit
 compinit
@@ -78,11 +70,6 @@ export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 export PATH="$ANDROID_HOME/emulator:$PATH"
-
-# Enable programmable sdb completion features.
-if [ -f ~/.sdb/.sdb-completion.bash ]; then
- source ~/.sdb/.sdb-completion.bash
-fi
 
 # >>> claude-multiprofile >>>
 # Managed by claude-multiprofile. Edits inside this block may be overwritten.
