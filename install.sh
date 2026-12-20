@@ -1,24 +1,53 @@
 #!/usr/bin/env bash
+#
+# Usage (on a fresh Mac):
+#   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/danielgatis/dotfiles/main/install.sh)"
+#
+# Do NOT pipe into bash (curl ... | bash): stdin must stay a TTY so the
+# Homebrew installer and casks can ask for your sudo password.
 
-pushd ~
+set -eo pipefail
 
-printf "\n\nInstalling Hombrew\n\n"
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-eval "$(/opt/homebrew/bin/brew shellenv)"
+step() { printf "\n\n==> %s\n\n" "$1"; }
 
-printf "\n\nInstalling chezmoi\n\n"
+cd ~
+
+step "Installing Homebrew"
+if [ -x /opt/homebrew/bin/brew ]; then
+  BREW=/opt/homebrew/bin/brew
+elif [ -x /usr/local/bin/brew ]; then
+  BREW=/usr/local/bin/brew
+else
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  if [ -x /opt/homebrew/bin/brew ]; then BREW=/opt/homebrew/bin/brew; else BREW=/usr/local/bin/brew; fi
+fi
+eval "$("$BREW" shellenv)"
+
+step "Installing chezmoi"
 brew install chezmoi
 
-printf "\n\nCloning dotfiles\n\n"
+step "Applying dotfiles"
 chezmoi init --apply danielgatis
 
-printf "\n\nInstalling homebrew packages\n\n"
-brew bundle --global --force || true
+step "Installing Homebrew packages"
+if ! brew bundle --global; then
+  echo "!! Some packages failed. Fix the error above and run: brew bundle --global"
+fi
 
-printf "\n\nInstalling tmux plugins\n\n"
+step "Installing tmux plugins"
+[ -d ~/.tmux/plugins/tpm ] || git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 tmux start-server
-tmux new-session -d
-sh ~/.tmux/plugins/tpm/scripts/install_plugins.sh
+tmux new-session -d -s dotfiles-install
+~/.tmux/plugins/tpm/bin/install_plugins
 tmux kill-server
 
-popd
+step "Done"
+cat <<'EOF'
+Manual steps left:
+  - Install Xcode from the App Store, then: sudo xcodebuild -license accept
+  - Open Android Studio once to download the Android SDK
+  - Create ~/.gitconfig.local (work-specific git settings)
+  - Copy SSH keys to ~/.ssh (id_ed25519, id_ed25519_bwz)
+  - Import ~/RectangleConfig.json in Rectangle
+  - Open a new terminal
+EOF

@@ -92,7 +92,7 @@ brew "smokris/getwindowid/getwindowid"
 # brew "sdl2_mixer"
 # brew "speexdsp"
 
-cask_args require_sha: true, force: true
+cask_args force: true
 
 # essentials
 cask "1password"
