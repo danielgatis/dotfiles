@@ -4,6 +4,8 @@ else
   export BREW_PREFIX="/usr/local"
 fi
 
+export PATH="$BREW_PREFIX/opt/libpq/bin:$PATH"
+
 # Antigen
 source "$BREW_PREFIX/share/antigen/antigen.zsh"
 
@@ -69,18 +71,9 @@ autoload -U +X bashcompinit && bashcompinit
 
 eval "$(atuin init zsh --disable-up-arrow)"
 eval "$(starship init zsh)"
-
-c() {
-  command /opt/homebrew/bin/claude "$@"
-}
-
-cue() {
-  CLAUDE_CONFIG_DIR="$HOME/.claude-ue" \
-  CLAUDE_SETTINGS_FILE="$HOME/.claude-ue/settings.json" \
-  command /opt/homebrew/bin/claude "$@"
-}
   
 # PATH (no final para ter prioridade sobre inicializadores)
+export PATH="/opt/homebrew/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -91,22 +84,13 @@ if [ -f ~/.sdb/.sdb-completion.bash ]; then
  source ~/.sdb/.sdb-completion.bash
 fi
 
-export INSTALLED_PATH="/Users/daniel/.tizen-extension-platform/server/sdktools/data"
+# >>> claude-multiprofile >>>
+# Managed by claude-multiprofile. Edits inside this block may be overwritten.
+# Run `claude-multiprofile list` to see what's configured.
+# updated 2026-10-21T18:17:01.051Z
 
-export PATH=$INSTALLED_PATH:$PATH
+alias claude-personal='CLAUDE_CONFIG_DIR="/Users/daniel/.claude-personal" claude'
+alias claude-work='CLAUDE_CONFIG_DIR="/Users/daniel/.claude-work" claude'
 
-export TIZEN_SDK_ROOT="/Users/daniel/.tizen-extension-platform/server/sdktools/data"
+# <<< claude-multiprofile <<<
 
-export PATH=$TIZEN_SDK_ROOT:$PATH
-
-export TIZEN_SDK="/Users/daniel/.tizen-extension-platform/server/sdktools/data"
-
-export PATH=$TIZEN_SDK:$PATH
-
-export TIZEN_TOOLS_PATH="/Users/daniel/.tizen-extension-platform/server/sdktools/data/tools"
-
-export PATH=$TIZEN_TOOLS_PATH:$PATH
-
-export TIZEN_CLI_PATH="/Users/daniel/.tizen-extension-platform/server/sdktools/data/tools/ide/bin"
-
-export PATH=$TIZEN_CLI_PATH:$PATH

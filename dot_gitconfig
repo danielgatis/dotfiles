@@ -20,3 +20,16 @@
 
 [diff]
     colorMoved = default
+
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !gh auth git-credential
+[credential "https://git.heroku.com"]
+	helper = !heroku git:credentials
+
+# Machine/work-specific settings (not tracked)
+[include]
+    path = ~/.gitconfig.local

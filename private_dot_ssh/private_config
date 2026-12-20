@@ -1,0 +1,17 @@
+# Added by OrbStack: 'orb' SSH host for Linux machines
+# This only works if it's at the top of ssh_config (before any Host blocks).
+# This won't be added again if you remove it.
+Include ~/.orbstack/ssh/config
+
+ServerAliveInterval 60
+ServerAliveCountMax 120
+
+Host github
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519
+
+Host github-bwz
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_ed25519_bwz

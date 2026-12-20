@@ -9,3 +9,7 @@ config/initializers/excluded/*
 *.log
 .zed
 bin/*
+.claude/commands/browser-test.md
+.playwright-mcp/
+
+**/.claude/settings.local.json
