@@ -42,12 +42,3 @@ tmux new-session -d -s dotfiles-install
 tmux kill-server
 
 step "Done"
-cat <<'EOF'
-Manual steps left:
-  - Install Xcode from the App Store, then: sudo xcodebuild -license accept
-  - Open Android Studio once to download the Android SDK
-  - Create ~/.gitconfig.local (work-specific git settings)
-  - Copy SSH keys to ~/.ssh (id_ed25519, id_ed25519_bwz)
-  - Import ~/RectangleConfig.json in Rectangle
-  - Open a new terminal
-EOF
