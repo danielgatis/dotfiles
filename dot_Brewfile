@@ -33,24 +33,14 @@ brew "watch"
 brew "wget"
 
 # git
-brew "actionlint"
 brew "gh"
 brew "git-delta"
-brew "lazygit"
 
 # editor
 brew "neovim"
 
-# react native
-brew "cocoapods"
-brew "node"
-brew "watchman"
-
 # cloud / infra
 brew "awscli"
-brew "aws-sam-cli"
-brew "docker-compose"
-brew "lima"
 brew "rclone"
 brew "sentry-cli"
 brew "snapcraft"
@@ -68,13 +58,9 @@ brew "asciinema"
 brew "ffmpeg"
 brew "graphviz"
 brew "imagemagick"
-brew "poppler"
-brew "yt-dlp"
-brew "lux"
 
 # misc
 brew "dosfstools"
-brew "innoextract"
 brew "transmission-cli"
 brew "upx"
 brew "smokris/getwindowid/getwindowid"
@@ -89,27 +75,20 @@ cask "rectangle"
 cask "hammerspoon"
 cask "caffeine"
 cask "appcleaner"
-cask "google-drive"
 cask "tailscale-app"
 
 # terminal / editors
 cask "alacritty"
-cask "iterm2"
 cask "visual-studio-code"
 cask "claude-code@latest"
 cask "claude-duet"
 
 # dev
-cask "android-studio"
 cask "chromedriver"
 cask "cyberduck"
 cask "dbeaver-community"
 cask "insomnia"
-cask "ngrok"
 cask "orbstack"
-cask "postman"
-cask "session-manager-plugin"
-cask "utm"
 
 # communication / media
 cask "slack"
@@ -117,6 +96,3 @@ cask "spotify"
 cask "obs"
 cask "vlc"
 cask "transmission"
-
-# hardware
-cask "macfuse"

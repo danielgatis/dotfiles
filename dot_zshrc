@@ -46,7 +46,6 @@ ss() {
 # Exports
 export EDITOR=nvim
 export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
-export ANDROID_HOME=$HOME/Library/Android/sdk
 
 # Initializers
 eval "$($BREW_PREFIX/bin/brew shellenv)"
@@ -67,8 +66,6 @@ eval "$(starship init zsh)"
 export PATH="/opt/homebrew/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
-export PATH="$ANDROID_HOME/platform-tools:$PATH"
-export PATH="$ANDROID_HOME/emulator:$PATH"
 
 # >>> claude-multiprofile >>>
 # Managed by claude-multiprofile. Edits inside this block may be overwritten.
