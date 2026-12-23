@@ -67,13 +67,9 @@ export PATH="/opt/homebrew/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 
-# >>> claude-multiprofile >>>
-# Managed by claude-multiprofile. Edits inside this block may be overwritten.
-# Run `claude-multiprofile list` to see what's configured.
-# updated 2026-10-21T18:17:01.051Z
-
-alias claude-personal='CLAUDE_CONFIG_DIR="/Users/daniel/.claude-personal" claude'
-alias claude-work='CLAUDE_CONFIG_DIR="/Users/daniel/.claude-work" claude'
-
-# <<< claude-multiprofile <<<
+# Claude profiles: one `claude-<name>` alias per ~/.claude-<name> dir (see claude-profile)
+for _d in ~/.claude-*(N/); do
+  alias "claude-${${_d:t}#.claude-}=CLAUDE_CONFIG_DIR=${(q)_d} claude"
+done
+unset _d
 

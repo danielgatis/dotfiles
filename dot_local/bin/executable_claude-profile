@@ -1,0 +1,111 @@
+#!/bin/bash
+#
+# claude-profile — run several Claude Desktop / Claude Code accounts side by side.
+#
+#   claude-profile add <Name>      create launcher + Code config dir
+#   claude-profile remove <Name>   delete the launcher (data is kept)
+#   claude-profile list            list profiles
+#
+# For a profile named "Work" it creates:
+#   ~/Applications/Claude Work.app               Desktop launcher (drag to Dock)
+#   ~/Library/Application Support/Claude-Work/   Desktop data (created by Claude on first run)
+#   ~/.claude-work/                              Claude Code config
+# and the shell alias `claude-work` comes from ~/.zshrc (one per ~/.claude-* dir).
+
+set -euo pipefail
+
+CLAUDE_APP="/Applications/Claude.app"
+LAUNCHERS="$HOME/Applications"
+DATA_ROOT="$HOME/Library/Application Support"
+
+die() { echo "claude-profile: $*" >&2; exit 1; }
+
+usage() {
+  sed -n '3,8p' "$0" | sed 's/^# \{0,1\}//'
+  exit "${1:-0}"
+}
+
+validate() {
+  [ -n "${1:-}" ] || usage 1
+  [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] || die "name must be letters, digits, - or _"
+}
+
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+
+cmd_add() {
+  local name="$1"
+  validate "$name"
+  [ -d "$CLAUDE_APP" ] || die "$CLAUDE_APP not found; install Claude Desktop first"
+
+  local app="$LAUNCHERS/Claude $name.app"
+  local data="$DATA_ROOT/Claude-$name"
+  local code
+  code="$HOME/.claude-$(lower "$name")"
+
+  [ -e "$app" ] && die "launcher already exists: $app"
+
+  mkdir -p "$LAUNCHERS" "$code"
+
+  # One-line AppleScript launcher: new Claude instance with its own data dir,
+  # and CLAUDE_CONFIG_DIR so Code sessions started by Desktop use this profile.
+  local tmp script
+  tmp=$(mktemp -d)
+  script="$tmp/launcher.applescript"
+  cat > "$script" <<EOF
+set claudeApp to "$CLAUDE_APP"
+set codeDir to "$code"
+set dataDir to "$data"
+do shell script "open -n -a " & quoted form of claudeApp & " --env CLAUDE_CONFIG_DIR=" & quoted form of codeDir & " --args --user-data-dir=" & quoted form of dataDir
+EOF
+  osacompile -o "$app" "$script" 2>/dev/null || { rm -rf "$tmp"; die "osacompile failed"; }
+  rm -rf "$tmp"
+
+  # Reuse Claude's icon so the launcher is recognizable.
+  local icon
+  icon=$(find "$CLAUDE_APP/Contents/Resources" -maxdepth 1 -name '*.icns' | head -1)
+  if [ -n "$icon" ]; then
+    cp "$icon" "$app/Contents/Resources/applet.icns"
+    codesign --force --sign - "$app" 2>/dev/null || true  # re-sign after icon change
+    touch "$app"
+  fi
+
+  echo "Created profile '$name'"
+  echo "  Desktop: open \"$app\" (or drag it to the Dock)"
+  echo "  Code:    open a new terminal and run: claude-$(lower "$name")"
+  echo
+  echo "First sign-in: quit every other Claude window (Cmd+Q) before signing in,"
+  echo "so the login link reaches this profile."
+}
+
+cmd_remove() {
+  local name="$1"
+  validate "$name"
+  local app="$LAUNCHERS/Claude $name.app"
+  [ -e "$app" ] || die "no launcher: $app"
+  rm -rf "$app"
+  echo "Removed launcher: $app"
+  echo "Data kept. Delete by hand if you want it gone:"
+  echo "  $DATA_ROOT/Claude-$name"
+  echo "  $HOME/.claude-$(lower "$name")"
+}
+
+cmd_list() {
+  local found=0 app name
+  for app in "$LAUNCHERS"/Claude\ *.app; do
+    [ -e "$app" ] || continue
+    name=$(basename "$app" .app); name=${name#Claude }
+    # Only list launchers this script (or claude-multiprofile) created.
+    [ -d "$DATA_ROOT/Claude-$name" ] || [ -d "$HOME/.claude-$(lower "$name")" ] || continue
+    printf '%-12s claude-%s\n' "$name" "$(lower "$name")"
+    found=1
+  done
+  [ "$found" = 1 ] || echo "No profiles. Create one with: claude-profile add <Name>"
+}
+
+case "${1:-}" in
+  add)    shift; cmd_add "${1:-}" ;;
+  remove) shift; cmd_remove "${1:-}" ;;
+  list)   cmd_list ;;
+  -h|--help|help|"") usage 0 ;;
+  *) usage 1 ;;
+esac
