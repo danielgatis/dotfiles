@@ -78,6 +78,7 @@ cask "appcleaner"
 cask "tailscale-app"
 
 # terminal / editors
+cask "font-meslo-for-powerlevel10k"  # MesloLGS NF, used by alacritty.toml
 cask "visual-studio-code"
 cask "claude-code@latest"
 cask "claude-duet"
