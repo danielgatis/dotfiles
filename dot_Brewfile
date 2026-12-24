@@ -42,16 +42,16 @@ brew "neovim"
 # cloud / infra
 brew "awscli"
 brew "rclone"
-brew "sentry-cli"
+cask "sentry-cli"
 brew "snapcraft"
-brew "heroku/brew/heroku"
+brew "heroku/brew/heroku", trusted: true
 
 # network
 brew "hey"
 brew "httrack"
 brew "nmap"
 brew "websocat"
-brew "hudochenkov/sshpass/sshpass"
+brew "hudochenkov/sshpass/sshpass", trusted: true
 
 # media
 brew "asciinema"
@@ -63,7 +63,7 @@ brew "imagemagick"
 brew "dosfstools"
 brew "transmission-cli"
 brew "upx"
-brew "smokris/getwindowid/getwindowid"
+brew "smokris/getwindowid/getwindowid", trusted: true
 
 cask_args force: true
 
@@ -78,13 +78,11 @@ cask "appcleaner"
 cask "tailscale-app"
 
 # terminal / editors
-cask "alacritty"
 cask "visual-studio-code"
 cask "claude-code@latest"
 cask "claude-duet"
 
 # dev
-cask "chromedriver"
 cask "cyberduck"
 cask "dbeaver-community"
 cask "insomnia"
