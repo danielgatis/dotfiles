@@ -1,4 +1,5 @@
 tap "heroku/brew"
+tap "libracoder/kiri"
 tap "hudochenkov/sshpass"
 tap "smokris/getwindowid"
 
@@ -88,7 +89,7 @@ cask "claude-duet"
 cask "cyberduck"
 cask "dbeaver-community"
 cask "insomnia"
-cask "orbstack"
+cask "libracoder/kiri/kiri", trusted: true  # container runtime (Docker CLI/Compose compatible)
 
 # communication / media
 cask "slack"
