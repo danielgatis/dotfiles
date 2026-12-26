@@ -65,6 +65,7 @@ eval "$(starship init zsh)"
 # PATH (no final para ter prioridade sobre inicializadores)
 export PATH="/opt/homebrew/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.cloud66:$PATH"  # Cloud 66 cx (self-updating binary, not in Homebrew)
 export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 
 # Claude profiles: one `claude-<name>` alias per ~/.claude-<name> dir (see claude-profile)
