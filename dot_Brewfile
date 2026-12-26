@@ -92,6 +92,8 @@ cask "orbstack"
 
 # communication / media
 cask "slack"
+cask "telegram"
+cask "whatsapp"
 cask "spotify"
 cask "obs"
 cask "vlc"
