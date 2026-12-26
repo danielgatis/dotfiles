@@ -32,7 +32,7 @@
       "int" : 0
     },
     "autoMaximize" : {
-      "int" : 0
+      "int" : 1
     },
     "blurAppearance" : {
       "int" : 0
@@ -41,7 +41,7 @@
       "float" : 30
     },
     "centerAcrossDisplays" : {
-      "int" : 0
+      "int" : 2
     },
     "centerHalfCycles" : {
       "int" : 0
@@ -68,7 +68,7 @@
       "int" : 1
     },
     "cyclingOverlapOffset" : {
-      "int" : 0
+      "int" : 2
     },
     "cyclingOverlapOffsetSize" : {
       "float" : 11
@@ -251,7 +251,7 @@
       "float" : 145
     },
     "showAdditionalSizesInMenu" : {
-      "int" : 0
+      "int" : 2
     },
     "showAllActionsInMenu" : {
       "int" : 0
@@ -296,10 +296,10 @@
       "bool" : false
     },
     "stackBadge" : {
-      "int" : 0
+      "int" : 2
     },
     "stackSameSizeOnly" : {
-      "int" : 0
+      "int" : 2
     },
     "stageSize" : {
       "float" : 250
@@ -335,7 +335,7 @@
       "int" : 1
     },
     "todoSidebarWidth" : {
-      "float" : 400
+      "float" : 20480
     },
     "todoSidebarWidthUnit" : {
       "int" : 1
