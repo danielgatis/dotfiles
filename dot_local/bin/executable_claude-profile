@@ -2,26 +2,42 @@
 #
 # claude-profile — run several Claude Desktop / Claude Code accounts side by side.
 #
-#   claude-profile add <Name>      create launcher + Code config dir
-#   claude-profile remove <Name>   delete the launcher (data is kept)
+#   claude-profile add <Name>      create launcher, app copy and Code config dir
+#   claude-profile remove <Name>   delete launcher and app copy (data is kept)
 #   claude-profile list            list profiles
+#   claude-profile launch <Name>   open a profile (what the launcher runs)
 #
 # For a profile named "Work" it creates:
-#   ~/Applications/Claude Work.app               Desktop launcher (drag to Dock)
-#   ~/Library/Application Support/Claude-Work/   Desktop data (created by Claude on first run)
-#   ~/.claude-work/                              Claude Code config
+#   ~/Applications/Claude Work.app                 Desktop launcher (drag to Dock)
+#   ~/Library/Application Support/claude-profile/apps/Claude Work.app
+#                                                  this profile's copy of Claude.app
+#   ~/Library/Application Support/Claude-Work/     Desktop data (created by Claude)
+#   ~/.claude-work/                                Claude Code config
 # and the shell alias `claude-work` comes from ~/.zshrc (one per ~/.claude-* dir).
+#
+# Why a copy of Claude.app per profile: two instances started from the same
+# bundle do not coexist (opening the second quits the first), and `open -a`
+# on a shared bundle cannot tell profiles apart. The copy is an APFS clone
+# (cp -c), so it costs no disk until it diverges, and it keeps Anthropic's
+# signature and bundle id, so Keychain logins keep working. Each launch
+# re-clones the copy when /Applications/Claude.app is newer; a copy that
+# updated itself past it is left alone.
 
 set -euo pipefail
 
 CLAUDE_APP="/Applications/Claude.app"
 LAUNCHERS="$HOME/Applications"
 DATA_ROOT="$HOME/Library/Application Support"
+STATE="$DATA_ROOT/claude-profile"
+CLONES="$STATE/apps"
+LOG="$STATE/launch.log"
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+NAME=""
 
 die() { echo "claude-profile: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '3,8p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//'
   exit "${1:-0}"
 }
 
@@ -32,71 +48,197 @@ validate() {
 
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
+# Per-profile paths, set by paths_for <Name>.
+paths_for() {
+  NAME="$1"
+  LAUNCHER="$LAUNCHERS/Claude $NAME.app"
+  CLONE="$CLONES/Claude $NAME.app"
+  DATA="$DATA_ROOT/Claude-$NAME"
+  CODE="$HOME/.claude-$(lower "$NAME")"
+}
+
+log() {
+  mkdir -p "$STATE"
+  printf '%s %s: %s\n' "$(date '+%F %T')" "$NAME" "$*" >> "$LOG"
+}
+
+app_version() {
+  /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$1/Contents/Info.plist" 2>/dev/null || true
+}
+
+# version_lt A B: true when A < B, compared numerically per dot-separated part.
+version_lt() {
+  local IFS=.
+  local -a a b
+  read -r -a a <<< "$1"
+  read -r -a b <<< "$2"
+  local i x y n=${#a[@]}
+  [ ${#b[@]} -gt "$n" ] && n=${#b[@]}
+  for ((i = 0; i < n; i++)); do
+    x=$((10#${a[i]:-0})); y=$((10#${b[i]:-0}))
+    [ "$x" -lt "$y" ] && return 0
+    [ "$x" -gt "$y" ] && return 1
+  done
+  return 1
+}
+
+clone_app() { /bin/cp -Rc "$1" "$2" 2>/dev/null || /bin/cp -R "$1" "$2"; }
+
+# PIDs of the copy's main process (helpers live under Contents/Frameworks).
+# With "wrong", only those not started on this profile's data dir.
+copy_pids() {
+  local needle="$CLONE/Contents/MacOS/" pid cmd
+  ps -axww -o pid=,command= | while read -r pid cmd; do
+    case "$cmd" in "$needle"*) ;; *) continue ;; esac
+    if [ "${1:-}" = wrong ]; then
+      case "$cmd " in *" --user-data-dir=$DATA "*) continue ;; esac
+    fi
+    echo "$pid"
+  done
+}
+
+# dialog <message> <button>...  prints the button pressed; the last is default.
+dialog() {
+  local msg="$1"; shift
+  local buttons="" b last=""
+  for b in "$@"; do buttons="$buttons, \"$b\""; last="$b"; done
+  /usr/bin/osascript - "$msg" 2>/dev/null <<EOF || true
+on run argv
+  display dialog (item 1 of argv) with title "Claude $NAME" buttons {${buttons#, }} default button "$last" with icon caution
+  return button returned of result
+end run
+EOF
+}
+
+# Put things back if an earlier refresh was cut off part-way.
+recover() {
+  if [ ! -d "$CLONE" ] && [ -d "$CLONE.previous" ]; then
+    mv "$CLONE.previous" "$CLONE"; log "restored copy after an interrupted update"
+  fi
+  if [ -d "$CLONE.refreshing" ]; then
+    rm -rf "$CLONE.refreshing"; log "removed leftovers of an interrupted update"
+  fi
+  [ ! -d "$CLONE.previous" ] || rm -rf "$CLONE.previous"
+}
+
+# Create the copy, or re-clone it when Claude.app is newer. Call only while
+# the copy is not running.
+refresh() {
+  mkdir -p "$CLONES"
+  if [ ! -d "$CLONE" ]; then
+    clone_app "$CLAUDE_APP" "$CLONE"
+    log "created copy $(app_version "$CLONE")"
+    return 0
+  fi
+  local have want
+  have=$(app_version "$CLONE"); want=$(app_version "$CLAUDE_APP")
+  if [ -z "$have" ] || [ -z "$want" ] || ! version_lt "$have" "$want"; then
+    return 0
+  fi
+  log "updating copy $have -> $want"
+  # Build beside the old copy and swap only once complete.
+  if ! clone_app "$CLAUDE_APP" "$CLONE.refreshing" || [ "$(app_version "$CLONE.refreshing")" != "$want" ]; then
+    rm -rf "$CLONE.refreshing"; log "update failed; opening $have"; return 0
+  fi
+  mv "$CLONE" "$CLONE.previous"
+  if ! mv "$CLONE.refreshing" "$CLONE"; then
+    mv "$CLONE.previous" "$CLONE"; log "swap failed; opening $have"; return 0
+  fi
+  rm -rf "$CLONE.previous"
+  "$LSREGISTER" -f "$CLONE" 2>/dev/null || true
+  log "updated copy $have -> $want"
+}
+
+cmd_launch() {
+  validate "${1:-}"; paths_for "$1"
+  if [ ! -d "$CLAUDE_APP" ]; then
+    dialog "$CLAUDE_APP not found. Install Claude Desktop first." OK >/dev/null
+    die "$CLAUDE_APP not found"
+  fi
+  mkdir -p "$CODE"
+  recover
+
+  # Claude relaunches itself after a self-update without --user-data-dir,
+  # which lands on the default account. Catch that before focusing it.
+  local wrong pid i
+  wrong=$(copy_pids wrong)
+  if [ -n "$wrong" ]; then
+    log "open on the wrong account (pid $(echo "$wrong" | tr '\n' ' '))"
+    if [ "$(dialog "Claude $NAME is open without its profile, so it shows your default account. Quit it and reopen on this profile?" "Leave It Open" "Quit and Reopen")" != "Quit and Reopen" ]; then
+      exit 0
+    fi
+    for pid in $wrong; do kill -TERM "$pid" 2>/dev/null || true; done
+    for ((i = 0; i < 60; i++)); do
+      [ -z "$(copy_pids)" ] && break
+      sleep 0.25
+    done
+    if [ -n "$(copy_pids)" ]; then
+      dialog "Claude $NAME did not quit. Quit it from its menu, then try again." OK >/dev/null
+      exit 1
+    fi
+  fi
+
+  # Already running on its profile: `open -a` below just focuses it.
+  if [ -z "$(copy_pids)" ]; then refresh; fi
+
+  open -a "$CLONE" --env "CLAUDE_CONFIG_DIR=$CODE" --args "--user-data-dir=$DATA"
+}
+
 cmd_add() {
-  local name="$1"
-  validate "$name"
+  validate "${1:-}"; paths_for "$1"
   [ -d "$CLAUDE_APP" ] || die "$CLAUDE_APP not found; install Claude Desktop first"
+  [ ! -e "$LAUNCHER" ] || die "launcher already exists: $LAUNCHER"
 
-  local app="$LAUNCHERS/Claude $name.app"
-  local data="$DATA_ROOT/Claude-$name"
-  local code
-  code="$HOME/.claude-$(lower "$name")"
+  mkdir -p "$LAUNCHERS" "$CODE"
+  refresh
 
-  [ -e "$app" ] && die "launcher already exists: $app"
-
-  mkdir -p "$LAUNCHERS" "$code"
-
-  # One-line AppleScript launcher: new Claude instance with its own data dir,
-  # and CLAUDE_CONFIG_DIR so Code sessions started by Desktop use this profile.
-  local tmp script
+  # Thin AppleScript launcher: runs `claude-profile launch <Name>` and waits
+  # for it. Waiting matters: macOS kills what a quitting app started, which
+  # would cut a copy refresh short.
+  local self tmp script
+  self="$HOME/.local/bin/claude-profile"
   tmp=$(mktemp -d)
   script="$tmp/launcher.applescript"
   cat > "$script" <<EOF
-set claudeApp to "$CLAUDE_APP"
-set codeDir to "$code"
-set dataDir to "$data"
-do shell script "open -n -a " & quoted form of claudeApp & " --env CLAUDE_CONFIG_DIR=" & quoted form of codeDir & " --args --user-data-dir=" & quoted form of dataDir
+do shell script quoted form of "$self" & " launch $NAME >/dev/null 2>&1"
 EOF
-  osacompile -o "$app" "$script" 2>/dev/null || { rm -rf "$tmp"; die "osacompile failed"; }
+  osacompile -o "$LAUNCHER" "$script" 2>/dev/null || { rm -rf "$tmp"; die "osacompile failed"; }
   rm -rf "$tmp"
 
   # Reuse Claude's icon so the launcher is recognizable.
   local icon
   icon=$(find "$CLAUDE_APP/Contents/Resources" -maxdepth 1 -name '*.icns' | head -1)
   if [ -n "$icon" ]; then
-    cp "$icon" "$app/Contents/Resources/applet.icns"
-    codesign --force --sign - "$app" 2>/dev/null || true  # re-sign after icon change
-    touch "$app"
+    cp "$icon" "$LAUNCHER/Contents/Resources/applet.icns"
+    codesign --force --sign - "$LAUNCHER" 2>/dev/null || true  # re-sign after icon change
+    touch "$LAUNCHER"
   fi
 
-  echo "Created profile '$name'"
-  echo "  Desktop: open \"$app\" (or drag it to the Dock)"
-  echo "  Code:    open a new terminal and run: claude-$(lower "$name")"
+  echo "Created profile '$NAME'"
+  echo "  Desktop: open \"$LAUNCHER\" (or drag it to the Dock)"
+  echo "  Code:    open a new terminal and run: claude-$(lower "$NAME")"
   echo
   echo "First sign-in: quit every other Claude window (Cmd+Q) before signing in,"
   echo "so the login link reaches this profile."
 }
 
 cmd_remove() {
-  local name="$1"
-  validate "$name"
-  local app="$LAUNCHERS/Claude $name.app"
-  [ -e "$app" ] || die "no launcher: $app"
-  rm -rf "$app"
-  echo "Removed launcher: $app"
+  validate "${1:-}"; paths_for "$1"
+  [ -e "$LAUNCHER" ] || [ -e "$CLONE" ] || die "no profile named '$NAME'"
+  [ -z "$(copy_pids)" ] || die "Claude $NAME is running; quit it first"
+  rm -rf "$LAUNCHER" "$CLONE"
+  echo "Removed launcher and app copy for '$NAME'"
   echo "Data kept. Delete by hand if you want it gone:"
-  echo "  $DATA_ROOT/Claude-$name"
-  echo "  $HOME/.claude-$(lower "$name")"
+  echo "  $DATA"
+  echo "  $CODE"
 }
 
 cmd_list() {
   local found=0 app name
-  for app in "$LAUNCHERS"/Claude\ *.app; do
+  for app in "$CLONES"/Claude\ *.app; do
     [ -e "$app" ] || continue
     name=$(basename "$app" .app); name=${name#Claude }
-    # Only list launchers this script (or claude-multiprofile) created.
-    [ -d "$DATA_ROOT/Claude-$name" ] || [ -d "$HOME/.claude-$(lower "$name")" ] || continue
-    printf '%-12s claude-%s\n' "$name" "$(lower "$name")"
+    printf '%-12s claude-%-12s %s\n' "$name" "$(lower "$name")" "$(app_version "$app")"
     found=1
   done
   [ "$found" = 1 ] || echo "No profiles. Create one with: claude-profile add <Name>"
@@ -105,6 +247,7 @@ cmd_list() {
 case "${1:-}" in
   add)    shift; cmd_add "${1:-}" ;;
   remove) shift; cmd_remove "${1:-}" ;;
+  launch) shift; cmd_launch "${1:-}" ;;
   list)   cmd_list ;;
   -h|--help|help|"") usage 0 ;;
   *) usage 1 ;;
